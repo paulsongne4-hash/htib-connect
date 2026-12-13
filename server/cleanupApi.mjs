@@ -26,10 +26,12 @@ export async function handleCleanupMessagesRequest(reqHeaders, env = process.env
     auth: { autoRefreshToken: false, persistSession: false }
   })
 
-  // Autorisé soit par CRON_SECRET, soit par un jeton JWT d'un admin_principal
+  // Autorisé soit par CRON_SECRET (en-tête x-cron-secret ou Authorization: Bearer <CRON_SECRET> pour Vercel Cron),
+  // soit par un jeton JWT d'un admin_principal
   const cronSecret = env.CRON_SECRET
   const providedCron = reqHeaders['x-cron-secret']
-  let authorized = Boolean(cronSecret && providedCron && providedCron === cronSecret)
+  const bearerToken = (reqHeaders.authorization || '').replace(/^Bearer\s+/i, '').trim()
+  let authorized = Boolean(cronSecret && (providedCron === cronSecret || bearerToken === cronSecret))
 
   if (!authorized) {
     const token = (reqHeaders.authorization || '').replace(/^Bearer\s+/i, '').trim()
